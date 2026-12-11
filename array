@@ -1,0 +1,263 @@
+#include <iostream>
+#include <ctime>
+#include <algorithm>
+using namespace std;
+
+class Array{
+    int *arr;
+    int lenght;
+    
+    public:
+    Array(int len=1, int mode=1, int range=10);
+    Array(int *a, int len);
+    Array(const Array& oth);
+    ~Array();
+    
+    Array& operator=(const Array& oth);
+    int& operator[](int i);
+    
+    bool isSorted();
+    bool operator==(const Array& oth);
+    
+    void Shell_sort();
+    
+    void Sift2(int n, int i);
+    void Heapsort();
+    
+    void Hoar_sort(int l, int r);
+    void Hoar_sort();
+    // void Bit_sort();
+    
+    friend istream& operator>>(istream& in, Array& a);
+    friend ostream& operator<<(ostream& out, const Array& a);
+};
+
+Array::Array(int len, int mode, int range){
+    lenght=len;
+    if(len<0)   lenght=0;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        if(mode==1 && range>0)  arr[i]=rand()%range;
+        else if(mode==2)    arr[i]=i;
+        else if(mode==3)    arr[i]=lenght-i;
+        else    arr[i]=0;
+    }
+}
+
+Array::Array(int* a, int len){
+    lenght=len;
+    if(lenght<0)    lenght=0;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        arr[i]=a[i];
+    }
+}
+
+Array::Array(const Array& oth){
+    lenght=oth.lenght;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        arr[i]=oth.arr[i];
+    }
+}
+
+Array::~Array(){
+    delete[] arr;
+}
+
+Array& Array::operator=(const Array& oth){
+    if(this==&oth)  return *this;
+    delete[] arr;
+    lenght=oth.lenght;
+    arr=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        arr[i]=oth.arr[i];
+    }
+    return *this;
+}
+
+int& Array::operator[](int i){
+    return arr[i];
+}
+
+bool Array::operator==(const Array& oth){
+    if(lenght!=oth.lenght) return false;
+    int* a=new int[lenght];
+    int* b=new int[lenght];
+    for(int i=0; i<lenght; i++){
+        a[i]=arr[i];
+        b[i]=oth.arr[i];
+    }
+    sort(a,a+lenght);
+    sort(b,b+lenght);
+    bool res=true;
+    for(int i=0; i<lenght; i++){
+        if(a[i]!=b[i]){
+            res=false;
+            break;   
+        }
+    }
+    delete[] a;
+    delete[] b;
+    return res;
+}
+
+bool Array::isSorted(){
+    for(int i=1; i<lenght; i++){
+        if(arr[i]<arr[i-1]) return false;
+    }
+    return true;
+}
+
+void Array::Shell_sort(){
+    int s=lenght/2;
+    while(s>0){
+        for(int b=0; b<s;b++){
+            for(int j=b+s; j<lenght; j=j+s){
+                int x=arr[j];
+                int k=j-s;
+                while(k>=0 && arr[k]>x){
+                    arr[k+s]=arr[k];
+                    k=k-s;
+                }
+                arr[k+s]=x;
+            }
+        }
+        s=s/2;
+    }
+}
+
+
+void Array::Sift2(int n, int i){
+    int j=2*i+1;
+    int x=arr[i];
+    bool f=true;
+    while(j<n && f){
+        if(j+1<n && arr[j+1]>arr[j])    j++;
+        if(arr[j]>x){
+            arr[i]=arr[j];
+            i=j;
+            j=2*i+1;
+        }
+        else
+            f=false;
+    }
+    arr[i]=x;
+}
+
+void Array::Heapsort(){
+    for(int i=lenght/2-1; i>=0; i--){
+        Sift2(lenght, i);
+    }
+    for(int i=lenght-1; i>0; i--){
+        swap(arr[0], arr[i]);
+        Sift2(i, 0);
+    }
+}
+
+void Array::Hoar_sort(int l, int r){
+    if(l>=r)    return;
+    int i=l, j=r, x=arr[(l+r)/2];
+    while(i<=j){
+        while(arr[i]<x) i++;
+        while(arr[j]>x) j--;
+        if(i<=j){
+            swap(arr[i], arr[j]);
+            i++;
+            j--;
+        }
+    }
+    Hoar_sort(l, j);
+    Hoar_sort(i, r);
+}
+
+void Array::Hoar_sort(){
+    if(lenght>1){
+        Hoar_sort(0, lenght-1);
+    }
+}
+
+// void Array::Bit_sort(){
+    
+// }
+
+istream& operator>>(istream& in, Array& a){
+    for(int i=0; i<a.lenght; i++){
+        in>>a.arr[i];
+    }
+    return in;
+}
+
+ostream& operator<<(ostream& out, const Array& a){
+    for(int i=0; i<a.lenght; i++){
+        out<<a.arr[i]<<" ";
+    }
+    return out;
+}
+
+int main(){
+    srand(time(0));
+    
+    const int N=100000;
+    Array orig(N,1,1000);
+    
+    // cout<<"arr: "<<orig<<endl<<endl;
+    cout << "Original array (first 20 elements): ";
+    for (int i = 0; i < 20; i++){
+        cout << orig[i] << " ";
+    }
+    cout << endl;
+    
+    clock_t start, finish;
+    
+    double shellTime;
+    double heapTime;
+    double hoarTime;
+    
+    Array shell(orig);
+    Array heap(orig);
+    Array hoar(orig);
+    
+    start=clock();
+    shell.Shell_sort();
+    finish=clock();
+    shellTime=double(finish-start)*1000/CLOCKS_PER_SEC;
+    cout << "Shell_sort (first 20 elements): ";
+    for (int i = 0; i < 20; i++){
+        cout << shell[i] << " ";
+    }
+    cout << endl;
+    cout<<"isSorted: "<<shell.isSorted()<<endl<<endl;
+    
+    start=clock();
+    heap.Heapsort();
+    finish=clock();
+    heapTime=double(finish-start)*1000/CLOCKS_PER_SEC;
+    cout << "Heapsort (first 20 elements): ";
+    for (int i = 0; i < 20; i++){
+        cout << heap[i] << " ";
+    }
+    cout << endl;
+    cout<<"isSorted: "<<heap.isSorted()<<endl<<endl;
+    
+    start=clock();
+    hoar.Hoar_sort();
+    finish=clock();
+    hoarTime=double(finish-start)*1000/CLOCKS_PER_SEC;
+    cout << "Hoar_sort (first 20 elements): ";
+    for (int i = 0; i < 20; i++){
+        cout << hoar[i] << " ";
+    }
+    cout << endl;
+    cout<<"isSorted: "<<hoar.isSorted()<<endl<<endl;
+    
+    cout<<"Shell_sort == Heapsort: "<<(shell==heap)<<endl;
+    cout<<"Shell_sort == Hoar_sort: "<<(shell==hoar)<<endl<<endl;
+    
+    cout<<"Execution time: "<<endl;
+    cout<<"Shell_sort: "<<shellTime<<"ms"<<endl;
+    cout<<"Heapsort: "<<heapTime<<"ms"<<endl;
+    cout<<"Hoar_sort: "<<hoarTime<<"ms"<<endl;
+    
+    return 0;
+}
